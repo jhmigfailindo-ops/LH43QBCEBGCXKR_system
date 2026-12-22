@@ -17,7 +17,7 @@
  *   GET /health                 살아 있는지 확인
  */
 
-import { calendarAllowed, getCalendar } from "./calendar.js";
+import { calendarAuth, getCalendar } from "./calendar.js";
 
 const VILAGE = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0";
 const MIDFCST = "https://apis.data.go.kr/1360000/MidFcstInfoService";
@@ -499,7 +499,14 @@ async function calendarReply(request, env) {
     status, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8",
                        "Cache-Control": "private, no-store" },
   });
-  if (!calendarAllowed(request, env)) return reply({ error: "등록되지 않은 화면입니다" }, 403);
+  const who = await calendarAuth(request, env);
+  if (!who.ok) {
+    // 새 화면을 등록할 때 이 기록에서 지문을 찾아 CAL_KEYS 에 적습니다 (기기 종류로 사이니지를 가립니다)
+    if (who.print) {
+      console.log(`달력 미등록 화면 ${who.print} · ${(request.headers.get("User-Agent") || "").slice(0, 160)}`);
+    }
+    return reply({ error: "등록되지 않은 화면입니다" }, 403);
+  }
   try {
     if (!calMemo || calMemo.src !== env.CAL_ICS || Date.now() - calMemo.ms > CACHE_CALENDAR * 1000) {
       calMemo = { src: env.CAL_ICS, ms: Date.now(), body: await getCalendar(env) };

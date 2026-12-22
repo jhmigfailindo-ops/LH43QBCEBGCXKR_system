@@ -6,19 +6,23 @@
  * 드러나므로, 따로 만든 캘린더(…@group.calendar.google.com)가 아니면 받지 않습니다.
  *
  * 화면 주소가 공개라 Origin 만으로는 일정을 지킬 수 없습니다(누구나 흉내 낼 수 있습니다).
- * 그래서 기기마다 만든 연결 코드를 CAL_KEYS 에 적어 둔 화면에만 내줍니다.
+ * 그래서 기기마다 만든 연결 코드로 가리고, 등록한 화면에만 내줍니다.
+ * CAL_KEYS 에는 코드가 아니라 코드의 지문(SHA-256)을 적습니다. 지문으로는 코드를 되찾을 수 없어,
+ * 기록이나 설정을 누가 보더라도 일정은 열리지 않습니다.
  */
 import ICAL from "./vendor/ical.min.js";
 
 const DAY = 864e5, KST = 9 * 3600e3;
 const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-/** 연결 코드 확인 — 쉼표로 여러 대를 적을 수 있습니다 */
-export function calendarAllowed(request, env) {
-  const norm = (s) => (s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const got = norm(request.headers.get("X-Calendar-Key"));
-  if (got.length < 16) return false;
-  return (env.CAL_KEYS || "").split(",").some((k) => norm(k) === got);
+/** 연결 코드 확인 — 등록된 화면이면 { ok: true }, 아니면 등록에 쓸 지문을 함께 돌려줍니다 */
+export async function calendarAuth(request, env) {
+  const key = (request.headers.get("X-Calendar-Key") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (key.length !== 16) return { ok: false };
+  const sum = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  const print = [...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const ok = (env.CAL_KEYS || "").split(",").some((k) => k.trim().toLowerCase() === print);
+  return { ok, print };
 }
 
 export function icsUrlOk(url) {

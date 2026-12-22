@@ -26,7 +26,7 @@
   //   BUS_ARS BUS_STID BUS_PIN
   // 구글 캘린더 일정 (없으면 일정 없이 공휴일만 나옵니다):
   //   CAL_ICS   따로 만든 캘린더의 '비공개 주소(iCal)'
-  //   CAL_KEYS  화면의 달력 카드에 뜨는 연결 코드 (여러 대면 쉼표로)
+  //   CAL_KEYS  일정을 볼 화면의 지문 (Worker 기록의 "달력 미등록 화면" 줄, 여러 대면 쉼표로)
   // 값이 없으면 서울시청 좌표로 돕니다(코드 안의 기본값).
   "vars": {
     "GH_REPO": "jhmigfailindo-ops/LH43QBCEBGCXKR_system",
