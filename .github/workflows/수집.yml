@@ -92,6 +92,17 @@ jobs:
               commit -q -m "데이터 갱신 $(date '+%Y-%m-%d %H:%M')"
           # 갈래를 통째로 덮어써서 예전 기록이 쌓이지 않게 합니다.
           # (10분마다 사진까지 쌓이면 저장소가 하루에 수백 MB씩 불어납니다)
-          git push -q --force \
-            "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
-          echo "올렸습니다"
+          #
+          # GitHub 이 잠깐 받아 주지 않는 일이 있어(서버 오류·연결 끊김) 세 번까지 시도합니다.
+          # 연결이 안 되면 2분 넘게 붙들려 있기도 해서, 한 번에 60초까지만 기다립니다.
+          for n in 1 2 3; do
+            if timeout 60 git push -q --force \
+              "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages; then
+              echo "올렸습니다 (${n}번째 시도)"
+              exit 0
+            fi
+            echo "올리지 못했습니다 (${n}/3)"
+            if [ "$n" -lt 3 ]; then sleep $((n * 5)); fi
+          done
+          echo "::error::세 번 모두 올리지 못했습니다"
+          exit 1
