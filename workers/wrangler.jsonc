@@ -24,6 +24,9 @@
   // 아래 이름들을 Secret 으로 넣습니다 (npx wrangler secret put <이름>):
   //   LOCATION GRID_X GRID_Y LAT LON MID_LAND MID_TA AIR_STATION UV_AREA
   //   BUS_ARS BUS_STID BUS_PIN
+  // 구글 캘린더 일정 (없으면 일정 없이 공휴일만 나옵니다):
+  //   CAL_ICS   따로 만든 캘린더의 '비공개 주소(iCal)'
+  //   CAL_KEYS  화면의 달력 카드에 뜨는 연결 코드 (여러 대면 쉼표로)
   // 값이 없으면 서울시청 좌표로 돕니다(코드 안의 기본값).
   "vars": {
     "GH_REPO": "jhmigfailindo-ops/LH43QBCEBGCXKR_system",

@@ -13,8 +13,11 @@
  *   GET /weather                지금 기온·시간별·주간·대기질·자외선
  *   GET /bus[?ars=…]            정류소별 버스 도착정보 (기본값은 Secret)
  *   GET /holiday[?months=12&back=3]  공휴일 (back 달 전부터 months 달치)
+ *   GET /calendar               구글 캘린더 일정 (연결 코드를 등록한 화면만)
  *   GET /health                 살아 있는지 확인
  */
+
+import { calendarAllowed, getCalendar } from "./calendar.js";
 
 const VILAGE = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0";
 const MIDFCST = "https://apis.data.go.kr/1360000/MidFcstInfoService";
@@ -455,6 +458,8 @@ async function getBus(env, arsList, pinMap, hideMap) {
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "X-Calendar-Key",
+  "Access-Control-Max-Age": "86400",
 };
 
 /* 화면이 아닌 곳에서 함부로 부르지 못하게 막습니다.
@@ -480,6 +485,29 @@ function json(body, seconds) {
     headers: { ...CORS, "Content-Type": "application/json; charset=utf-8",
                "Cache-Control": `public, max-age=${seconds}` },
   });
+}
+
+/* 일정은 개인 정보라 다른 창구와 따로 다룹니다.
+     · 연결 코드가 맞아야만 내줍니다 (Origin 은 흉내 낼 수 있어 믿지 않습니다)
+     · 브라우저·중간 서버에 남지 않도록 no-store 로 보냅니다
+     · 받아 둔 값은 이 Worker 의 메모리에만 잠깐 둡니다 */
+const CACHE_CALENDAR = 300;  // 5분
+let calMemo = null;
+
+async function calendarReply(request, env) {
+  const reply = (body, status) => new Response(JSON.stringify(body), {
+    status, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8",
+                       "Cache-Control": "private, no-store" },
+  });
+  if (!calendarAllowed(request, env)) return reply({ error: "등록되지 않은 화면입니다" }, 403);
+  try {
+    if (!calMemo || calMemo.src !== env.CAL_ICS || Date.now() - calMemo.ms > CACHE_CALENDAR * 1000) {
+      calMemo = { src: env.CAL_ICS, ms: Date.now(), body: await getCalendar(env) };
+    }
+    return reply(calMemo.body, 200);
+  } catch (e) {
+    return reply({ error: String(e && e.message || e) }, 502);
+  }
 }
 
 /* GitHub 을 깨웁니다.
@@ -521,6 +549,8 @@ export default {
     if (url.pathname === "/health") {
       return json({ ok: true, at: kst().toISOString() }, 0);
     }
+
+    if (url.pathname === "/calendar") return calendarReply(request, env);
 
     if (!allowed(request, env)) {
       // 무엇이 있는지 알려 주지 않습니다
