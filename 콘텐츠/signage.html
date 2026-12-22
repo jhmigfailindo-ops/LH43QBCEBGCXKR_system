@@ -473,15 +473,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sa
 .clev.old{border-color:#C4C4C4;color:#A8A8A8}
 .clev.long.old{background:#C4C4C4;color:#FFF}
 
-/* 다가오는 일정 — 멀리서도 읽히도록 크게 세 줄 */
-.clup{height:222px;flex:0 0 auto;border-top:8px solid #000;padding:8px 34px;
-  display:flex;flex-direction:column;justify-content:center}
-.clup div{display:flex;align-items:baseline;height:66px;line-height:66px;white-space:nowrap}
-.clup em{font-style:normal;font-size:29px;font-weight:700;color:#777;letter-spacing:-1px;flex:0 0 290px}
-.clup b{font-size:38px;font-weight:900;letter-spacing:-1.5px;flex:1;overflow:hidden;text-overflow:ellipsis}
-.clup i{font-style:normal;font-size:29px;font-weight:900;margin-left:20px}
-.clup .none{font-size:29px;font-weight:700;color:#999;justify-content:center}
-.clgrid.ev ~ .clhol{height:84px;border-top-width:5px}
 .clkey{flex:0 0 auto;border-top:5px solid #000;text-align:center;padding:12px 0;
   font-size:25px;font-weight:700;color:#777}
 .clkey b{color:#000;font-size:31px;letter-spacing:1px;margin-left:14px}
@@ -885,25 +876,6 @@ function barHTML(b, today) {
   return `<div class="${k}" style="top:${62 + b.lane * 44}px;width:${w.toFixed(1)}px">${esc(b.ev.t)}</div>`;
 }
 
-const mdw = (key) => {
-  const d = new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10));
-  return `${d.getMonth() + 1}.${d.getDate()} ${CAL_DOW[d.getDay()]}`;
-};
-
-/* 이번 달이면 오늘부터, 다른 달이면 그 달의 일정 세 건 */
-function upcomingHTML(first, last, today) {
-  const from = calOff === 0 ? today : first;
-  const all = EV.filter((x) => x.e >= from && (calOff === 0 || x.s <= last));
-  if (!all.length) return `<div class="none">${calOff === 0 ? "예정된 일정이 없습니다" : "이 달에는 일정이 없습니다"}</div>`;
-  const t = new Date(), tmr = ymd2(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1));
-  return all.slice(0, 3).map((x, i) => {
-    const day = (k) => (k === today ? "오늘" : k === tmr ? "내일" : mdw(k));
-    const when = x.e > x.s ? `${day(x.s)} – ${day(x.e)}` : day(x.s) + (x.h ? ` ${x.h}` : "");
-    const rest = i === 2 && all.length > 3 ? `<i>외 ${all.length - 3}건</i>` : "";
-    return `<div><em>${when}</em><b>${esc(x.t)}</b>${rest}</div>`;
-  }).join("");
-}
-
 /* 보고 있는 달의 1일 */
 function calBase() {
   const t = new Date();
@@ -935,10 +907,10 @@ function calHTML() {
     nd++;
   }
 
-  // 여섯 주짜리 달은 줄이 낮아 두 건까지, 나머지는 세 건까지 들어갑니다
+  // 여섯 주짜리 달은 줄이 낮아 세 건까지, 나머지는 네 건까지 들어갑니다
   const lay = [];
   if (EV) {
-    const lanes = list.length > 35 ? 2 : 3;
+    const lanes = list.length > 35 ? 3 : 4;
     for (let i = 0; i < list.length; i += 7) lay.push(...weekLanes(list.slice(i, i + 7), lanes));
   }
 
@@ -964,7 +936,6 @@ function calHTML() {
     <div class="cldow">${CAL_DOW.map((x, i) =>
       `<div class="${i === 0 || i === 6 ? "we" : ""}">${x}</div>`).join("")}</div>
     <div class="clgrid${EV ? " ev" : ""}">${cells}</div>
-    ${EV ? `<div class="clup">${upcomingHTML(`${y}-${pad(m + 1)}-01`, `${y}-${pad(m + 1)}-${pad(days)}`, today)}</div>` : ""}
     <div class="clhol">${marks.length
       ? marks.map((c) =>
           `<span class="${c.next ? "nx" : ""}">` +
